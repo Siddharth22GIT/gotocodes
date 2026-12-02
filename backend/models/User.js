@@ -10,6 +10,10 @@ const userSchema = new mongoose.Schema(
     tier: { type: String, enum: ["free", "basic", "premium"], default: "free" },
     tierExpiresAt: { type: Date, default: null },
     avatarSeed: { type: String, default: () => Math.random().toString(36).slice(2, 10) },
+    resetOtpHash: { type: String, default: null },
+    resetOtpExpiresAt: { type: Date, default: null },
+    resetOtpAttempts: { type: Number, default: 0 },
+    resetOtpLastSentAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
