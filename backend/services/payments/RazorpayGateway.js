@@ -61,7 +61,11 @@ export class RazorpayGateway extends PaymentGateway {
       };
     } catch (err) {
       if (err?.statusCode === 401) {
-        throw new PaymentGatewayError("Razorpay authentication failed. Check API credentials.", 401, "RAZORPAY_AUTH_FAILED");
+        throw new PaymentGatewayError(
+          "Razorpay authentication failed. Check your server API credentials.",
+          502,
+          "RAZORPAY_AUTH_FAILED"
+        );
       }
       throw new PaymentGatewayError(
         err?.error?.description || err?.message || "Failed to create Razorpay order.",
