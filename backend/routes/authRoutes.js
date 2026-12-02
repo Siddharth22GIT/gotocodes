@@ -21,7 +21,9 @@ router.post("/register", async (req, res) => {
     const normalizedEmail = email.toLowerCase().trim();
     const existing = await User.findOne({ email: normalizedEmail });
     if (existing) {
-      return res.status(409).json({ message: "An account with this email already exists." });
+      return res.status(409).json({
+        message: "The email you're using is already a member of the gotocodes gang.",
+      });
     }
 
     const isAdmin = normalizedEmail === "admin@gotocodes.dev";
@@ -35,6 +37,11 @@ router.post("/register", async (req, res) => {
     });
     res.status(201).json({ user: user.toSafeObject(), token: generateToken(user._id) });
   } catch (err) {
+    if (err?.code === 11000) {
+      return res.status(409).json({
+        message: "The email you're using is already a member of the gotocodes gang.",
+      });
+    }
     res.status(500).json({ message: "Could not create account.", error: err.message });
   }
 });

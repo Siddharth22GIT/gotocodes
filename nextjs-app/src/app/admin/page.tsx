@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import {
   Shield,
   Layers,
@@ -44,6 +46,8 @@ import AnnouncementEditModal from "@/components/admin/AnnouncementEditModal";
 import api from "@/lib/api";
 
 export default function AdminPage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<
     "overview" | "modules" | "resources" | "videos" | "announcements" | "payments" | "users"
   >("overview");
@@ -139,8 +143,25 @@ export default function AdminPage() {
   };
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
+    if (user.role !== "admin") {
+      router.replace("/");
+      return;
+    }
     fetchAllData();
-  }, []);
+  }, [user, authLoading, router]);
+
+  if (authLoading || user?.role !== "admin") {
+    return (
+      <div className="min-h-screen bg-[var(--ink-900)] flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-white/20 border-t-white animate-spin" />
+      </div>
+    );
+  }
 
   const handleDeleteModule = async (id: string) => {
     if (!confirm("Are you sure you want to delete this module?")) return;
