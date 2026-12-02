@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Play, Plus } from "lucide-react";
+import { Play, Plus, Lock } from "lucide-react";
 import { Instagram } from "@/components/ui/Icons";
 import AuthGateModal from "@/components/ui/AuthGateModal";
 import { useAuth } from "@/context/AuthContext";
@@ -27,12 +27,17 @@ export default function ShortVideosSection({ videos, onOpenAddVideo }: ShortVide
 
   if (videos.length === 0 && !onOpenAddVideo) return null;
 
-  function handleVideoClick(e: React.MouseEvent, instagramLink: string) {
+  function handleVideoClick(e: React.MouseEvent, video: ShortVideo & { locked?: boolean }) {
     if (!user) {
       e.preventDefault();
       setGateOpen(true);
+      return;
     }
-    // if user is logged in, the href on the <a> tag handles navigation
+    if (video.locked || !video.instagramLink) {
+      e.preventDefault();
+      window.location.href = "/#pricing";
+    }
+    // if user is logged in and unlocked, the href on the <a> tag handles navigation
   }
 
   return (
@@ -86,11 +91,11 @@ export default function ShortVideosSection({ videos, onOpenAddVideo }: ShortVide
               transition={{ delay: i * 0.07, duration: 0.5 }}
             >
               <a
-                href={user ? (video.instagramLink || "#") : "#"}
-                target={user ? "_blank" : "_self"}
+                href={user && !(video as any).locked ? (video.instagramLink || "#") : "#"}
+                target={user && !(video as any).locked ? "_blank" : "_self"}
                 rel="noopener noreferrer"
                 className="block"
-                onClick={(e) => handleVideoClick(e, video.instagramLink)}
+                onClick={(e) => handleVideoClick(e, video as any)}
               >
                 {/* Card: fixed height with vertical 9:16 proportions */}
                 <div
@@ -123,8 +128,14 @@ export default function ShortVideosSection({ videos, onOpenAddVideo }: ShortVide
                     </div>
                   </div>
 
-                  {/* Instagram badge */}
-                  <div className="absolute top-2 right-2 z-10">
+                  {/* Instagram / Lock badge */}
+                  <div className="absolute top-2 right-2 z-10 flex items-center gap-1.5">
+                    {video.tier && video.tier !== "free" && (
+                      <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-black/70 border border-white/20 text-amber-300 flex items-center gap-1">
+                        {(video as any).locked && <Lock size={9} />}
+                        {video.tier}
+                      </span>
+                    )}
                     <div
                       className="w-7 h-7 rounded-md flex items-center justify-center bg-black/60 backdrop-blur-md border border-white/20 text-white"
                     >

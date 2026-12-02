@@ -65,29 +65,75 @@ npm install
 ```
 
 ### 3. Environment Variables
-Create a `.env` or `.env.local` file inside `nextjs-app/`:
 
+**Backend (`backend/.env`):**
 ```env
-MONGODB_URI=mongodb://127.0.0.1:27017/gotocodes
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/gotocodes
 JWT_SECRET=your_super_secret_jwt_key_here
-PORT=3000
+CLIENT_URL=http://localhost:3000
+ADMIN_PASSWORD=your_strong_admin_password
+
+# Payment Gateway (modular: razorpay)
+PAYMENT_GATEWAY=razorpay
+
+# Razorpay API Credentials (use rzp_test_... keys in Test Mode)
+RAZORPAY_KEY_ID=rzp_test_your_key_id
+RAZORPAY_KEY_SECRET=your_razorpay_key_secret
+RAZORPAY_WEBHOOK_SECRET=your_razorpay_webhook_secret
 ```
 
-### 4. Run Development Server
+**Frontend (`nextjs-app/.env.local`):**
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
+```
+
+### 4. Run Development Servers
 ```bash
+# Terminal 1: Backend API
+cd backend
+npm install
+npm run dev
+
+# Terminal 2: Next.js Frontend
+cd nextjs-app
+npm install
 npm run dev
 ```
 
-The application will be running at **http://localhost:3000**.
+The frontend runs at **http://localhost:3000** and the backend API at **http://localhost:5000**.
 
 ### 5. Production Build
 ```bash
+cd nextjs-app
 npm run build
 npm start
 ```
 
 ---
 
+## 💳 Razorpay Payment Integration Setup
+
+GotoCodes uses **Razorpay Standard Checkout** via a modular payment gateway layer (`backend/services/payments/`):
+- **Server-Side Order Creation** (`POST /api/payments/create-order`): Reads authoritative plan prices from MongoDB `SiteSettings` (never trusting frontend amounts).
+- **Signature Verification** (`POST /api/payments/verify`): Verifies HMAC-SHA256 signatures using `RAZORPAY_KEY_SECRET` before unlocking `basic` or `premium` tiers.
+- **Webhook Verification** (`POST /api/payments/webhook`): Independently verifies raw-body `x-razorpay-signature` headers using `RAZORPAY_WEBHOOK_SECRET` and handles `payment.captured`, `order.paid`, and `payment.failed` idempotently.
+- **Admin Revenue & Pricing Control**: Monitor transactions, total revenue, and update `Basic` / `Premium` plan prices from **`/admin` → Payments & Revenue**.
+
+### Webhook Configuration (Production & Local Testing)
+1. In the **Razorpay Dashboard**, go to **Account & Settings → Webhooks → + Add New Webhook**.
+2. Set **Webhook URL** to `https://<your-backend-domain>/api/payments/webhook`.
+3. Set a strong **Secret** and copy it to `RAZORPAY_WEBHOOK_SECRET` in `backend/.env` (and your production host's environment variables).
+4. Subscribe to events: `payment.captured`, `order.paid`, and `payment.failed`.
+
+### Testing in Razorpay Test Mode
+1. Toggle **Test Mode** ON in the Razorpay Dashboard and generate Test API Keys (`rzp_test_...`).
+2. Add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to `backend/.env` and restart the backend.
+3. Log in as a student user, scroll to **Pricing**, click **Go Basic** or **Go Premium**, and complete checkout using Razorpay's test UPI (`success@razorpay`) or test card numbers.
+4. Confirm the user's tier upgrades immediately and the transaction appears under **`/admin` → Payments & Revenue**.
+
+---
+
 ## 🛡️ Admin Access & Controls
 - Click the floating **Admin Studio** pill in the bottom-right corner to open quick-creation modals.
-- Or navigate to **`/admin`** for the full management dashboard (content, tiers, pricing, and users).
+- Or navigate to **`/admin`** for the full management dashboard (content, tiers, pricing, transactions, revenue, and users).

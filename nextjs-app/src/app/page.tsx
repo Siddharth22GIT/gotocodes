@@ -9,6 +9,7 @@ import HeroSection from "@/components/sections/HeroSection";
 import ModulesSection from "@/components/sections/ModulesSection";
 import ResourcesSection from "@/components/sections/ResourcesSection";
 import ShortVideosSection from "@/components/sections/ShortVideosSection";
+import PricingSection from "@/components/sections/PricingSection";
 import AboutSection from "@/components/sections/AboutSection";
 
 import ModuleAddModal from "@/components/admin/ModuleAddModal";
@@ -138,10 +139,8 @@ export default function Home() {
   const [resources, setResources] = useState<any[]>(INITIAL_RESOURCES);
   const [shortVideos, setShortVideos] = useState<any[]>(INITIAL_VIDEOS);
   const [settings, setSettings] = useState({
-    basicPriceINR: 499,
-    premiumPriceINR: 1499,
-    upiId: "gotocodes@upi",
-    upiName: "GotoCodes Education",
+    basicPriceINR: 149,
+    premiumPriceINR: 349,
     aboutText: "5+ years in CSE lived the hard way so yours doesn't have to be.",
   });
 
@@ -152,8 +151,7 @@ export default function Home() {
   const [isAddVideoOpen, setIsAddVideoOpen] = useState(false);
   const [isAnnouncementOpen, setIsAnnouncementOpen] = useState(false);
 
-  useEffect(() => {
-    // Fetch live data from backend if available
+  const fetchContent = () => {
     api.get("/modules").then((res) => {
       if (Array.isArray(res.data)) setModules(res.data);
     }).catch(() => {});
@@ -173,7 +171,11 @@ export default function Home() {
     api.get("/settings").then((res) => {
       if (res.data) setSettings(res.data);
     }).catch(() => {});
-  }, []);
+  };
+
+  useEffect(() => {
+    fetchContent();
+  }, [user?.id, user?.tier]);
 
   const handleAddModule = (newModule: any) => {
     setModules((prev) => [newModule, ...prev]);
@@ -219,6 +221,8 @@ export default function Home() {
           videos={shortVideos}
           onOpenAddVideo={isAdmin ? () => setIsAddVideoOpen(true) : undefined}
         />
+
+        <PricingSection settings={settings} onPaymentSuccess={fetchContent} />
 
         <AboutSection settings={settings} />
       </main>

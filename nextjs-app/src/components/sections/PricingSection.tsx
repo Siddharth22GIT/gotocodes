@@ -1,23 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Check, Zap, Crown, Star, X, QrCode, Copy } from "lucide-react";
+import { motion } from "framer-motion";
+import { Check, Zap, Crown, Star, ShieldCheck, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import Button3D from "@/components/ui/Button3D";
-import GlowCard from "@/components/ui/GlowCard";
-import Modal from "@/components/ui/Modal";
+import AuthGateModal from "@/components/ui/AuthGateModal";
+import { useAuth } from "@/context/AuthContext";
+import api from "@/lib/api";
 
 interface Settings {
   basicPriceINR: number;
   premiumPriceINR: number;
-  upiId?: string;
-  upiName?: string;
-  upiQrUrl?: string;
 }
 
 interface PricingPlan {
   name: string;
-  tier: string;
+  tier: "free" | "basic" | "premium";
   price: number;
   color: string;
   glowColor: string;
@@ -27,119 +25,53 @@ interface PricingPlan {
   cta: string;
 }
 
-interface PaymentModalProps {
-  open: boolean;
-  onClose: () => void;
-  plan: PricingPlan | null;
+interface PricingSectionProps {
   settings: Settings | null;
+  onPaymentSuccess?: () => void;
 }
 
-function PaymentModal({ open, onClose, plan, settings }: PaymentModalProps) {
-  const [copied, setCopied] = useState(false);
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, callback: (resp: any) => void) => void;
+    };
+  }
+}
 
-  const copyUpi = () => {
-    if (settings?.upiId) {
-      navigator.clipboard.writeText(settings.upiId);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+const TIER_RANK: Record<string, number> = { free: 0, basic: 1, premium: 2 };
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false);
+    if (window.Razorpay) return resolve(true);
+
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true));
+      existing.addEventListener("error", () => resolve(false));
+      return;
     }
-  };
 
-  // Generate UPI deep link
-  const upiDeepLink = settings?.upiId
-    ? `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent(settings.upiName || "GotoCodes")}&am=${plan?.price}&cu=INR&tn=${encodeURIComponent(`GotoCodes ${plan?.name} Plan`)}`
-    : "#";
-
-  return (
-    <Modal open={open} onClose={onClose} title={`Upgrade to ${plan?.name}`} size="md">
-      <div className="space-y-2.5">
-        {/* Plan Summary */}
-        <div className="px-3.5 py-2.5 rounded-xl border border-white/10 bg-white/[0.04]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-bold text-sm sm:text-base text-white" style={{ fontFamily: "Space Grotesk" }}>
-                {plan?.name} Plan
-              </p>
-              <p className="text-[11px] text-neutral-400">Monthly subscription</p>
-            </div>
-            <p className="text-xl sm:text-2xl font-bold text-white" style={{ fontFamily: "Space Grotesk" }}>
-              ₹{plan?.price}
-              <span className="text-xs font-normal ml-1 text-neutral-400">/mo</span>
-            </p>
-          </div>
-        </div>
-
-        {/* Payment Options */}
-        <div>
-          <p className="text-[11px] font-semibold mb-1.5 text-center text-white/90 uppercase tracking-wider" style={{ fontFamily: "Space Grotesk" }}>
-            Scan to Pay ₹{plan?.price}
-          </p>
-
-          <div className="flex flex-col items-center justify-center mb-2">
-            <div className="p-2 rounded-xl bg-white shadow-xl border border-white/20 flex flex-col items-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={
-                  settings?.upiQrUrl ||
-                  `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(
-                    upiDeepLink !== "#" ? upiDeepLink : `upi://pay?pa=gotocodes@upi&am=${plan?.price}&cu=INR`
-                  )}&size=200x200`
-                }
-                alt="Scan to Pay QR Code"
-                className="w-32 h-32 sm:w-36 sm:h-36 object-contain"
-              />
-              <span className="text-[9px] font-bold text-neutral-800 tracking-wider uppercase mt-1 font-mono">
-                Scan with any UPI App
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-white/10 bg-white/[0.03]">
-            <QrCode size={16} className="text-white flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-[10px] mb-0.5 text-white/50" style={{ fontFamily: "JetBrains Mono" }}>UPI ID</p>
-              <p className="text-xs font-semibold text-white truncate font-mono">
-                {settings?.upiId || "gotocodes@upi"}
-              </p>
-            </div>
-            <button
-              onClick={copyUpi}
-              className="px-2.5 py-1 rounded-md text-xs font-semibold transition-all border border-white/20 hover:border-white bg-white/10 hover:bg-white text-white hover:!text-black flex items-center gap-1 flex-shrink-0"
-              title="Copy UPI ID"
-            >
-              {copied ? (
-                <>
-                  <Check size={13} /> Copied!
-                </>
-              ) : (
-                <>
-                  <Copy size={13} /> Copy ID
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className="px-3 py-2 rounded-xl border border-white/15 bg-white/[0.04]">
-          <p className="text-xs text-white/90 text-center leading-relaxed">
-            ⚡ After payment, mail your payment screenshot to{" "}
-            <a
-              href="mailto:sidweb25@gmail.com"
-              className="font-semibold text-white underline underline-offset-2 hover:text-neutral-200"
-            >
-              sidweb25@gmail.com
-            </a>{" "}
-            to get your account upgraded within 24 hours.
-          </p>
-        </div>
-      </div>
-    </Modal>
-  );
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 }
 
-export default function PricingSection({ settings }: { settings: Settings | null }) {
-  const [selectedPlan, setSelectedPlan] = useState<PricingPlan | null>(null);
-  const [payModalOpen, setPayModalOpen] = useState(false);
+export default function PricingSection({ settings, onPaymentSuccess }: PricingSectionProps) {
+  const { user, refreshUser } = useAuth();
+  const [gateOpen, setGateOpen] = useState(false);
+  const [processingTier, setProcessingTier] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const plans: PricingPlan[] = [
     {
@@ -195,16 +127,122 @@ export default function PricingSection({ settings }: { settings: Settings | null
     },
   ];
 
-  const openPayment = (plan: PricingPlan) => {
-    if (plan.price === 0) return;
-    setSelectedPlan(plan);
-    setPayModalOpen(true);
+  const userRank = user?.role === "admin" ? 99 : TIER_RANK[user?.tier || "free"] ?? 0;
+
+  const handleSelectPlan = async (plan: PricingPlan) => {
+    setStatusMessage(null);
+
+    if (plan.price === 0) {
+      if (!user) setGateOpen(true);
+      return;
+    }
+
+    if (!user) {
+      setGateOpen(true);
+      return;
+    }
+
+    const planRank = TIER_RANK[plan.tier] ?? 0;
+    if (userRank >= planRank) {
+      return;
+    }
+
+    setProcessingTier(plan.tier);
+
+    try {
+      const sdkLoaded = await loadRazorpayScript();
+      if (!sdkLoaded || !window.Razorpay) {
+        setStatusMessage({
+          type: "error",
+          text: "Could not load Razorpay Checkout. Please check your connection and try again.",
+        });
+        setProcessingTier(null);
+        return;
+      }
+
+      const orderRes = await api.post("/payments/create-order", {
+        planTier: plan.tier,
+        paymentType: "one_time",
+      });
+
+      const order = orderRes.data;
+
+      const rzp = new window.Razorpay({
+        key: order.keyId,
+        amount: order.amountPaise,
+        currency: order.currency,
+        name: "GotoCodes",
+        description: `${order.planName} Plan — One-time Access`,
+        order_id: order.orderId,
+        prefill: {
+          name: order.prefill?.name || user.name,
+          email: order.prefill?.email || user.email,
+        },
+        notes: {
+          planTier: order.planTier,
+        },
+        theme: {
+          color: "#0A0A0A",
+        },
+        modal: {
+          ondismiss: () => {
+            setProcessingTier(null);
+          },
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            await api.post("/payments/verify", {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            await refreshUser();
+            onPaymentSuccess?.();
+            setStatusMessage({
+              type: "success",
+              text: `${plan.name} Plan unlocked! Your account has been upgraded.`,
+            });
+          } catch (err: any) {
+            setStatusMessage({
+              type: "error",
+              text:
+                err?.response?.data?.message ||
+                "Payment received, awaiting server confirmation. Please refresh in a moment.",
+            });
+          } finally {
+            setProcessingTier(null);
+          }
+        },
+      });
+
+      rzp.on("payment.failed", (resp: any) => {
+        setStatusMessage({
+          type: "error",
+          text: resp?.error?.description || "Payment failed or was cancelled.",
+        });
+        setProcessingTier(null);
+      });
+
+      rzp.open();
+    } catch (err: any) {
+      setStatusMessage({
+        type: "error",
+        text: err?.response?.data?.message || "Unable to start checkout. Please try again.",
+      });
+      setProcessingTier(null);
+    }
   };
 
   return (
     <section id="pricing" className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 relative overflow-hidden">
-      <div className="glow-orb w-[500px] h-[400px] top-0 left-1/2 -translate-x-1/2 opacity-5 pointer-events-none"
-        style={{ background: "#FFFFFF" }} />
+      <div
+        className="glow-orb w-[500px] h-[400px] top-0 left-1/2 -translate-x-1/2 opacity-5 pointer-events-none"
+        style={{ background: "#FFFFFF" }}
+      />
 
       <div className="max-w-7xl mx-auto">
         <motion.div
@@ -222,71 +260,114 @@ export default function PricingSection({ settings }: { settings: Settings | null
             <span className="text-white">future.</span>
           </h2>
           <p className="text-sm sm:text-lg max-w-xl mx-auto" style={{ color: "var(--mist-dim)" }}>
-            Start free, scale when ready. No hidden fees, no subscriptions traps.
+            Start free, scale when ready. One-time unlock via UPI, Cards &amp; Netbanking — no hidden fees.
           </p>
         </motion.div>
 
+        {statusMessage && (
+          <div
+            className={`max-w-xl mx-auto mb-8 p-4 rounded-xl border flex items-center gap-3 text-sm ${
+              statusMessage.type === "success"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : "border-red-500/30 bg-red-500/10 text-red-300"
+            }`}
+          >
+            {statusMessage.type === "success" ? (
+              <CheckCircle2 size={18} className="flex-shrink-0" />
+            ) : (
+              <AlertCircle size={18} className="flex-shrink-0" />
+            )}
+            <span>{statusMessage.text}</span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
-          {plans.map((plan, i) => (
-            <motion.div
-              key={plan.name}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.12 }}
-              className="w-full flex flex-col"
-            >
-              <div className="card-glow p-7 h-full flex flex-col relative overflow-hidden">
-                <div className="flex items-center gap-3 mb-5">
-                  <div className="w-10 h-10 rounded-md flex items-center justify-center bg-white/10 text-white">
-                    {plan.icon}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-lg text-white" style={{ fontFamily: "Space Grotesk" }}>{plan.name}</h3>
-                  </div>
-                </div>
+          {plans.map((plan, i) => {
+            const planRank = TIER_RANK[plan.tier] ?? 0;
+            const isOwned = Boolean(user && userRank >= planRank && plan.tier !== "free");
+            const isCurrentFree = Boolean(user && userRank === 0 && plan.tier === "free");
+            const isLoading = processingTier === plan.tier;
 
-                <div className="mb-6">
-                  <span className="text-4xl font-bold text-white" style={{ fontFamily: "Space Grotesk" }}>
-                    {plan.price === 0 ? "Free" : `₹${plan.price}`}
-                  </span>
-                  {plan.price > 0 && (
-                    <span className="text-sm ml-2" style={{ color: "var(--mist-dim)" }}>/month</span>
-                  )}
-                </div>
+            let buttonLabel = plan.cta;
+            if (isLoading) buttonLabel = "Opening Checkout...";
+            else if (user?.role === "admin" && plan.tier !== "free") buttonLabel = "Admin Access";
+            else if (isOwned) buttonLabel = user?.tier === plan.tier ? "Current Plan" : "Included";
+            else if (isCurrentFree) buttonLabel = "Current Plan";
 
-                <ul className="space-y-3 flex-1 mb-8">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-3 text-sm text-neutral-300">
-                      <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-white/15 text-white">
-                        <Check size={10} />
+            return (
+              <motion.div
+                key={plan.name}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.12 }}
+                className="w-full flex flex-col"
+              >
+                <div className="card-glow p-7 h-full flex flex-col relative overflow-hidden">
+                  <div className="flex items-center justify-between gap-3 mb-5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-md flex items-center justify-center bg-white/10 text-white">
+                        {plan.icon}
                       </div>
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
+                      <div>
+                        <h3 className="font-bold text-lg text-white" style={{ fontFamily: "Space Grotesk" }}>
+                          {plan.name}
+                        </h3>
+                      </div>
+                    </div>
+                    {plan.isPopular && (
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white text-black">
+                        Popular
+                      </span>
+                    )}
+                  </div>
 
-                <Button3D
-                  size="md"
-                  variant={plan.tier === "free" ? "ghost" : "primary"}
-                  className="w-full"
-                  onClick={() => openPayment(plan)}
-                  style={{ justifyContent: "center" }}
-                >
-                  {plan.cta}
-                </Button3D>
-              </div>
-            </motion.div>
-          ))}
+                  <div className="mb-6">
+                    <span className="text-4xl font-bold text-white" style={{ fontFamily: "Space Grotesk" }}>
+                      {plan.price === 0 ? "Free" : `₹${plan.price}`}
+                    </span>
+                    {plan.price > 0 && (
+                      <span className="text-sm ml-2" style={{ color: "var(--mist-dim)" }}>
+                        one-time
+                      </span>
+                    )}
+                  </div>
+
+                  <ul className="space-y-3 flex-1 mb-8">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-3 text-sm text-neutral-300">
+                        <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 bg-white/15 text-white">
+                          <Check size={10} />
+                        </div>
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+
+                  <Button3D
+                    size="md"
+                    variant={plan.tier === "free" || isOwned ? "ghost" : "primary"}
+                    className="w-full"
+                    disabled={isLoading || isOwned || isCurrentFree}
+                    onClick={() => handleSelectPlan(plan)}
+                    style={{ justifyContent: "center" }}
+                  >
+                    {isLoading && <Loader2 size={14} className="animate-spin mr-1.5" />}
+                    {buttonLabel}
+                  </Button3D>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        <div className="mt-8 flex items-center justify-center gap-2 text-xs text-neutral-500 font-mono">
+          <ShieldCheck size={14} className="text-neutral-400" />
+          <span>Secured by Razorpay · UPI, Debit/Credit Cards &amp; Netbanking</span>
         </div>
       </div>
 
-      <PaymentModal
-        open={payModalOpen}
-        onClose={() => setPayModalOpen(false)}
-        plan={selectedPlan}
-        settings={settings}
-      />
+      <AuthGateModal open={gateOpen} onClose={() => setGateOpen(false)} />
     </section>
   );
 }

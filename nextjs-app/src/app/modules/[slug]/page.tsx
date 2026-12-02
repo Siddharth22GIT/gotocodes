@@ -18,6 +18,8 @@ import {
   PenTool,
   ExternalLink,
   ChevronRight,
+  Lock,
+  Crown,
 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -143,6 +145,18 @@ export default function ModuleDetailPage() {
                 <div className="md:col-span-8 space-y-3">
                   <div className="flex items-center gap-2">
                     <span className="badge badge-violet text-xs font-semibold">{moduleData.language}</span>
+                    {moduleData.tier && moduleData.tier !== "free" && (
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                          moduleData.tier === "premium"
+                            ? "bg-amber-500/20 border-amber-400/50 text-amber-300"
+                            : "bg-white/15 border-white/30 text-white"
+                        }`}
+                      >
+                        {moduleData.locked && <Lock size={10} />}
+                        {moduleData.tier}
+                      </span>
+                    )}
                   </div>
                   <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight" style={{ fontFamily: "Space Grotesk" }}>
                     {moduleData.title}
@@ -171,6 +185,31 @@ export default function ModuleDetailPage() {
                 )}
               </div>
             </div>
+
+            {/* Locked Tier Upgrade Banner */}
+            {moduleData.locked && user && (
+              <div className="p-6 rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 flex-shrink-0">
+                    <Lock size={18} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-white" style={{ fontFamily: "Space Grotesk" }}>
+                      {moduleData.tier === "premium" ? "Premium" : "Basic"} Plan Required
+                    </h3>
+                    <p className="text-xs text-neutral-300 mt-0.5">
+                      Upgrade your account to unlock all reading capsules, short videos, and handwritten notes in this module.
+                    </p>
+                  </div>
+                </div>
+                <Link href="/#pricing" className="flex-shrink-0">
+                  <Button3D size="sm" variant="primary">
+                    <Crown size={14} className="mr-1.5" />
+                    Upgrade to Unlock
+                  </Button3D>
+                </Link>
+              </div>
+            )}
 
             {/* Navigation Tabs for Module Content */}
             <div className="flex flex-wrap gap-2 p-1.5 rounded-lg bg-white/[0.03] border border-white/10">

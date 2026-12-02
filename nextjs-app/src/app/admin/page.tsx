@@ -17,7 +17,8 @@ import {
   Mail,
   Send,
   CheckCircle2,
-  QrCode,
+  CreditCard,
+  IndianRupee,
   Sparkles,
   ArrowLeft,
   Settings,
@@ -44,7 +45,7 @@ import api from "@/lib/api";
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<
-    "overview" | "modules" | "resources" | "videos" | "announcements" | "users"
+    "overview" | "modules" | "resources" | "videos" | "announcements" | "payments" | "users"
   >("overview");
 
   // State data
@@ -54,18 +55,23 @@ export default function AdminPage() {
   const [shortVideos, setShortVideos] = useState<any[]>([]);
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [usersList, setUsersList] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [paymentStats, setPaymentStats] = useState({
+    totalRevenueINR: 0,
+    thisMonthRevenueINR: 0,
+    totalTransactions: 0,
+    paidCount: 0,
+    failedCount: 0,
+    createdCount: 0,
+  });
   const [settings, setSettings] = useState({
     basicPriceINR: 149,
     premiumPriceINR: 349,
-    upiId: "gotocodes@upi",
-    upiName: "GotoCodes Education",
-    upiQrUrl: "",
     aboutText: "5+ years in CSE lived the hard way so yours doesn't have to be.",
     aboutVideoUrl: "",
   });
 
   const [settingsSaved, setSettingsSaved] = useState(false);
-  const qrFileInputRef = useRef<HTMLInputElement>(null);
 
   // Modals state - Add
   const [isAddModuleOpen, setIsAddModuleOpen] = useState(false);
@@ -123,12 +129,13 @@ export default function AdminPage() {
     }).catch(() => {});
 
     api.get("/admin/users").then((res) => setUsersList(res.data)).catch(() => {
-      setUsersList([
-        { _id: "u1", name: "Siddharth", email: "admin@gotocodes.dev", role: "admin", tier: "premium" },
-        { _id: "u2", name: "Aarav Sharma", email: "aarav@gmail.com", role: "student", tier: "basic" },
-        { _id: "u3", name: "Priya Patel", email: "priya@gmail.com", role: "student", tier: "free" },
-      ]);
+      setUsersList([]);
     });
+
+    api.get("/admin/transactions").then((res) => {
+      if (res.data?.transactions) setTransactions(res.data.transactions);
+      if (res.data?.stats) setPaymentStats(res.data.stats);
+    }).catch(() => {});
   };
 
   useEffect(() => {
@@ -185,28 +192,18 @@ export default function AdminPage() {
     );
   };
 
-  const handleQrUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        alert("QR Code image must be less than 5MB");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setSettings((prev) => ({ ...prev, upiQrUrl: reader.result as string }));
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await api.put("/admin/settings", settings);
+      await api.put("/admin/settings", {
+        basicPriceINR: Number(settings.basicPriceINR),
+        premiumPriceINR: Number(settings.premiumPriceINR),
+        aboutText: settings.aboutText,
+        aboutVideoUrl: settings.aboutVideoUrl,
+      });
+      setSettingsSaved(true);
+      setTimeout(() => setSettingsSaved(false), 2500);
     } catch (err) {}
-    setSettingsSaved(true);
-    setTimeout(() => setSettingsSaved(false), 2500);
   };
 
   return (
@@ -246,6 +243,7 @@ export default function AdminPage() {
             { id: "resources", label: `Resources (${resources.length})`, icon: Download },
             { id: "videos", label: `Short Videos (${shortVideos.length})`, icon: Film },
             { id: "announcements", label: `Announcements (${announcements.length})`, icon: Megaphone },
+            { id: "payments", label: `Payments & Revenue`, icon: CreditCard },
             { id: "users", label: `Users (${usersList.length})`, icon: Users },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -270,12 +268,13 @@ export default function AdminPage() {
         {/* TAB 1: OVERVIEW */}
         {activeTab === "overview" && (
           <div className="space-y-8">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
               {[
+                { label: "Total Revenue", val: `₹${paymentStats.totalRevenueINR.toLocaleString("en-IN")}` },
+                { label: "Paid Orders", val: paymentStats.paidCount },
                 { label: "Active Modules", val: modules.length },
                 { label: "Resources", val: resources.length },
                 { label: "Short Videos", val: shortVideos.length },
-                { label: "Announcements", val: announcements.length },
                 { label: "Registered Devs", val: usersList.length },
               ].map((s) => (
                 <GlowCard key={s.label} className="p-5">
@@ -365,6 +364,9 @@ export default function AdminPage() {
                         <h4 className="font-bold text-white text-base">{m.title}</h4>
                         <div className="flex flex-wrap items-center gap-2 mt-1.5">
                           <span className="badge badge-violet text-[10px]">{m.language || "Tech"}</span>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase border border-white/15 bg-white/5 text-white">
+                            {m.tier || "free"}
+                          </span>
                           <span className="text-[11px] text-neutral-400 font-mono">
                             📄 {m.readingMaterials?.length || 0} PDFs
                           </span>
@@ -480,6 +482,9 @@ export default function AdminPage() {
                         <h4 className="font-bold text-white text-sm">{r.title}</h4>
                         <div className="flex items-center gap-2 mt-1">
                           <span className="badge badge-violet text-[10px] uppercase font-bold">{r.resourceType}</span>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase border border-white/15 bg-white/5 text-white">
+                            {r.tier || "free"}
+                          </span>
                           <span className="text-[11px] text-neutral-400">{r.category}</span>
                         </div>
                       </div>
@@ -652,7 +657,167 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* TAB 6: USERS */}
+        {/* TAB 6: PAYMENTS & REVENUE */}
+        {activeTab === "payments" && (
+          <div className="space-y-8">
+            {/* Revenue Stats */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {[
+                { label: "Total Revenue", val: `₹${paymentStats.totalRevenueINR.toLocaleString("en-IN")}` },
+                { label: "This Month", val: `₹${paymentStats.thisMonthRevenueINR.toLocaleString("en-IN")}` },
+                { label: "Successful Payments", val: paymentStats.paidCount },
+                { label: "Pending / Failed", val: paymentStats.createdCount + paymentStats.failedCount },
+              ].map((stat) => (
+                <GlowCard key={stat.label} className="p-5">
+                  <p className="text-2xl sm:text-3xl font-bold text-white mb-1" style={{ fontFamily: "Space Grotesk" }}>
+                    {stat.val}
+                  </p>
+                  <p className="text-xs font-semibold text-[var(--mist-dim)]">{stat.label}</p>
+                </GlowCard>
+              ))}
+            </div>
+
+            {/* Configurable Plan Pricing */}
+            <GlowCard className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-white flex items-center gap-2" style={{ fontFamily: "Space Grotesk" }}>
+                    <IndianRupee size={18} /> Plan Pricing Configuration
+                  </h3>
+                  <p className="text-xs text-[var(--mist-dim)] mt-0.5">
+                    Prices are enforced server-side during Razorpay order creation.
+                  </p>
+                </div>
+                {settingsSaved && (
+                  <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 size={14} /> Saved!
+                  </span>
+                )}
+              </div>
+
+              <form onSubmit={handleSaveSettings} className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
+                    Basic Plan Price (₹ INR)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={settings.basicPriceINR}
+                    onChange={(e) =>
+                      setSettings((prev) => ({ ...prev, basicPriceINR: Number(e.target.value) }))
+                    }
+                    className="input-field text-sm font-mono"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
+                    Premium Plan Price (₹ INR)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={settings.premiumPriceINR}
+                    onChange={(e) =>
+                      setSettings((prev) => ({ ...prev, premiumPriceINR: Number(e.target.value) }))
+                    }
+                    className="input-field text-sm font-mono"
+                  />
+                </div>
+                <div>
+                  <Button3D type="submit" size="md" variant="primary" className="w-full" style={{ justifyContent: "center" }}>
+                    Update Plan Prices
+                  </Button3D>
+                </div>
+              </form>
+            </GlowCard>
+
+            {/* Transactions Table */}
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-xl font-bold text-white" style={{ fontFamily: "Space Grotesk" }}>
+                  Transaction History
+                </h3>
+                <p className="text-xs text-[var(--mist-dim)]">
+                  All Razorpay orders and verified payments across user accounts.
+                </p>
+              </div>
+
+              {transactions.length === 0 ? (
+                <div className="p-10 text-center rounded-2xl border border-dashed border-white/10 bg-white/[0.01]">
+                  <CreditCard size={32} className="mx-auto text-neutral-500 mb-2 opacity-40" />
+                  <p className="text-sm font-semibold text-white">No transactions yet</p>
+                  <p className="text-xs text-neutral-400 mt-1">
+                    Completed and attempted Razorpay checkouts will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-2xl border border-white/10">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-white/10 bg-white/[0.03] text-[var(--mist-dim)] uppercase">
+                        <th className="p-4">User</th>
+                        <th className="p-4">Plan</th>
+                        <th className="p-4">Amount</th>
+                        <th className="p-4">Method</th>
+                        <th className="p-4">Order / Payment ID</th>
+                        <th className="p-4">Status</th>
+                        <th className="p-4 text-right">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5">
+                      {transactions.map((tx) => (
+                        <tr key={tx._id} className="hover:bg-white/[0.02] transition-colors">
+                          <td className="p-4">
+                            <p className="font-bold text-white">{tx.user?.name || "Unknown"}</p>
+                            <p className="text-[11px] text-neutral-400 font-mono">{tx.user?.email || "—"}</p>
+                          </td>
+                          <td className="p-4">
+                            <span className="badge badge-violet text-[10px] uppercase font-bold">
+                              {tx.planTier}
+                            </span>
+                          </td>
+                          <td className="p-4 font-bold text-white font-mono">
+                            ₹{tx.amountINR}
+                          </td>
+                          <td className="p-4 uppercase font-mono text-neutral-300">
+                            {tx.paymentMethod || tx.gateway || "—"}
+                          </td>
+                          <td className="p-4 font-mono text-[11px] text-neutral-400">
+                            <div>{tx.gatewayOrderId}</div>
+                            {tx.gatewayPaymentId && (
+                              <div className="text-neutral-500">{tx.gatewayPaymentId}</div>
+                            )}
+                          </td>
+                          <td className="p-4">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                                tx.status === "paid"
+                                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                                  : tx.status === "failed"
+                                  ? "border-red-500/40 bg-red-500/15 text-red-300"
+                                  : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                              }`}
+                            >
+                              {tx.status}
+                            </span>
+                          </td>
+                          <td className="p-4 text-right text-neutral-400 font-mono">
+                            {new Date(tx.paidAt || tx.createdAt).toLocaleDateString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 7: USERS */}
         {activeTab === "users" && (
           <div className="space-y-6">
             <div>
@@ -660,7 +825,7 @@ export default function AdminPage() {
                 Registered Users
               </h3>
               <p className="text-xs text-[var(--mist-dim)]">
-                List of all registered students and administrators.
+                List of all registered students, administrators, and their active plan tiers.
               </p>
             </div>
 
@@ -670,6 +835,7 @@ export default function AdminPage() {
                   <tr className="border-b border-white/10 bg-white/[0.03] text-[var(--mist-dim)] uppercase">
                     <th className="p-4">Name</th>
                     <th className="p-4">Email</th>
+                    <th className="p-4">Plan Tier</th>
                     <th className="p-4 text-right">Role</th>
                   </tr>
                 </thead>
@@ -678,6 +844,23 @@ export default function AdminPage() {
                     <tr key={u._id} className="hover:bg-white/[0.02] transition-colors">
                       <td className="p-4 font-bold text-white">{u.name}</td>
                       <td className="p-4 text-[var(--mist-dim)]">{u.email}</td>
+                      <td className="p-4">
+                        {u.role === "admin" ? (
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border border-amber-500/40 bg-amber-500/15 text-amber-300">
+                            Admin
+                          </span>
+                        ) : (
+                          <select
+                            value={u.tier || "free"}
+                            onChange={(e) => handleUpdateUserTier(u._id, e.target.value)}
+                            className="bg-neutral-900 border border-white/15 rounded-md px-2 py-1 text-[11px] font-bold uppercase text-white cursor-pointer"
+                          >
+                            <option value="free">Free</option>
+                            <option value="basic">Basic</option>
+                            <option value="premium">Premium</option>
+                          </select>
+                        )}
+                      </td>
                       <td className="p-4 text-right">
                         <span className="badge badge-violet text-[10px] uppercase font-bold">{u.role}</span>
                       </td>

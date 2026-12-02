@@ -6,7 +6,7 @@ import { fileURLToPath } from "url";
 import multer from "multer";
 import fs from "fs";
 import connectDB from "./config/db.js";
-import { protect, adminOnly } from "./middleware/auth.js";
+import { protect, adminOnly, optionalAuth, hasTierAccess } from "./middleware/auth.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,6 +17,7 @@ import resourceRoutes from "./routes/resourceRoutes.js";
 import announcementRoutes from "./routes/announcementRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import paymentRoutes, { razorpayWebhookHandler } from "./routes/paymentRoutes.js";
 
 dotenv.config();
 connectDB();
@@ -79,6 +80,13 @@ app.use(
     credentials: true,
   })
 );
+// Razorpay webhook MUST receive raw body before express.json() parses it
+app.post(
+  "/api/payments/webhook",
+  express.raw({ type: "application/json" }),
+  razorpayWebhookHandler
+);
+
 app.use(express.json({ limit: "10mb" }));
 
 // ── Static file serving for uploaded images ──────────────────────────────────
@@ -122,10 +130,23 @@ app.get("/api/resource-types", async (req, res) => {
   }
 });
 
-app.get("/api/shortvideos", async (req, res) => {
+app.get("/api/shortvideos", optionalAuth, async (req, res) => {
   try {
     const videos = await ShortVideo.find().sort({ order: 1, createdAt: -1 });
-    res.json(videos);
+    const userTier = req.user ? req.user.tier : "free";
+    const userRole = req.user ? req.user.role : "student";
+    const tierExpiresAt = req.user ? req.user.tierExpiresAt : null;
+
+    const result = videos.map((v) => {
+      const obj = v.toObject();
+      const unlocked = hasTierAccess(userTier, obj.tier || "free", userRole, tierExpiresAt);
+      return {
+        ...obj,
+        instagramLink: unlocked ? obj.instagramLink : "",
+        locked: !unlocked,
+      };
+    });
+    res.json(result);
   } catch (err) {
     res.json([]);
   }
@@ -137,6 +158,7 @@ app.use("/api/resources", resourceRoutes);
 app.use("/api/announcements", announcementRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/payments", paymentRoutes);
 
 // 404 handler
 app.use((req, res) => res.status(404).json({ message: "Route not found." }));

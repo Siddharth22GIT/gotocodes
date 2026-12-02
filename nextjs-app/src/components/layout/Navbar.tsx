@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { label: "Modules", href: "/#modules" },
   { label: "Resources", href: "/#resources" },
   { label: "Videos", href: "/#videos" },
+  { label: "Pricing", href: "/#pricing" },
   { label: "About", href: "/#about" },
 ];
 

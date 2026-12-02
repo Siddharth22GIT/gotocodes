@@ -250,10 +250,23 @@ export default function ProfileModal({ open, onClose, isMobile = false }: Profil
             >
               {user.name}
             </h3>
-            <div className="flex items-center justify-center gap-1.5 pt-0.5">
+            <div className="flex items-center justify-center gap-1.5 pt-0.5 flex-wrap">
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${persona.tagColor}`}>
                 {isAdmin ? "👑 Admin Account" : `🎓 ${persona.label}`}
               </span>
+              {!isAdmin && (
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase ${
+                    user.tier === "premium"
+                      ? "border-amber-400/50 bg-amber-500/15 text-amber-300"
+                      : user.tier === "basic"
+                      ? "border-white/30 bg-white/10 text-white"
+                      : "border-white/15 bg-white/5 text-neutral-400"
+                  }`}
+                >
+                  {user.tier || "free"} plan
+                </span>
+              )}
             </div>
             <p className="text-[11px] text-neutral-400 font-mono truncate px-2">{user.email}</p>
           </div>

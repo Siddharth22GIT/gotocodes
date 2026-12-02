@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { BookOpen, ArrowRight, Plus } from "lucide-react";
+import { BookOpen, ArrowRight, Plus, Lock } from "lucide-react";
 import GlowCard from "@/components/ui/GlowCard";
 import AuthGateModal from "@/components/ui/AuthGateModal";
 import { useAuth } from "@/context/AuthContext";
@@ -125,6 +125,22 @@ export default function ModulesSection({ modules, onOpenAdd }: ModulesSectionPro
                     <div className="absolute bottom-3 left-3">
                       <span className="badge badge-violet text-[10px]">{mod.language}</span>
                     </div>
+
+                    {/* Tier badge */}
+                    {mod.tier && mod.tier !== "free" && (
+                      <div className="absolute top-3 right-3">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border backdrop-blur-md ${
+                            mod.tier === "premium"
+                              ? "bg-amber-500/20 border-amber-400/50 text-amber-300"
+                              : "bg-white/15 border-white/30 text-white"
+                          }`}
+                        >
+                          {(mod as any).locked && <Lock size={10} />}
+                          {mod.tier}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Content */}

@@ -20,6 +20,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<User>;
   register: (name: string, email: string, password: string, avatarSeed?: string) => Promise<User>;
   updateProfile: (data: { name?: string; avatarSeed?: string }) => Promise<User>;
+  refreshUser: () => Promise<User | null>;
   logout: () => void;
   setUser: (user: User | null) => void;
 }
@@ -63,13 +64,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.data.user;
   };
 
+  const refreshUser = async (): Promise<User | null> => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("gotocodes_token") : null;
+    if (!token) return null;
+    try {
+      const res = await api.get("/auth/me");
+      setUser(res.data.user);
+      return res.data.user;
+    } catch {
+      return null;
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem("gotocodes_token");
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, login, register, updateProfile, logout }}>
+    <AuthContext.Provider value={{ user, setUser, loading, login, register, updateProfile, refreshUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

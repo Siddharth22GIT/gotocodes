@@ -6,6 +6,7 @@ import SiteSettings from "../models/SiteSettings.js";
 import User from "../models/User.js";
 import ResourceType from "../models/ResourceType.js";
 import ShortVideo from "../models/ShortVideo.js";
+import Transaction from "../models/Transaction.js";
 import { protect, adminOnly } from "../middleware/auth.js";
 
 const router = express.Router();
@@ -13,14 +14,75 @@ router.use(protect, adminOnly);
 
 // ---------- Dashboard summary ----------
 router.get("/summary", async (req, res) => {
-  const [users, modules, resources, announcements] = await Promise.all([
+  const [users, modules, resources, announcements, paidStats] = await Promise.all([
     User.countDocuments(),
     Module.countDocuments(),
     Resource.countDocuments(),
     Announcement.countDocuments(),
+    Transaction.aggregate([
+      { $match: { status: "paid" } },
+      { $group: { _id: null, totalRevenueINR: { $sum: "$amountINR" }, paidCount: { $sum: 1 } } },
+    ]),
   ]);
   const tierCounts = await User.aggregate([{ $group: { _id: "$tier", count: { $sum: 1 } } }]);
-  res.json({ users, modules, resources, announcements, tierCounts });
+  const revenueData = paidStats[0] || { totalRevenueINR: 0, paidCount: 0 };
+  res.json({
+    users,
+    modules,
+    resources,
+    announcements,
+    tierCounts,
+    totalRevenueINR: revenueData.totalRevenueINR,
+    paidTransactionsCount: revenueData.paidCount,
+  });
+});
+
+// ---------- Transactions & Revenue ----------
+router.get("/transactions", async (req, res) => {
+  try {
+    const transactions = await Transaction.find()
+      .populate("user", "name email tier role")
+      .select("-gatewaySignature")
+      .sort({ createdAt: -1 })
+      .limit(200);
+
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    let totalRevenueINR = 0;
+    let thisMonthRevenueINR = 0;
+    let paidCount = 0;
+    let failedCount = 0;
+    let createdCount = 0;
+
+    for (const tx of transactions) {
+      if (tx.status === "paid") {
+        totalRevenueINR += tx.amountINR || 0;
+        paidCount += 1;
+        if (tx.paidAt && new Date(tx.paidAt) >= monthStart) {
+          thisMonthRevenueINR += tx.amountINR || 0;
+        }
+      } else if (tx.status === "failed") {
+        failedCount += 1;
+      } else if (tx.status === "created") {
+        createdCount += 1;
+      }
+    }
+
+    res.json({
+      transactions,
+      stats: {
+        totalRevenueINR,
+        thisMonthRevenueINR,
+        totalTransactions: transactions.length,
+        paidCount,
+        failedCount,
+        createdCount,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ message: "Could not load transactions.", error: err.message });
+  }
 });
 
 // ---------- Modules CRUD ----------
@@ -102,7 +164,25 @@ router.delete("/announcements/:id", async (req, res) => {
 
 // ---------- Site settings ----------
 router.put("/settings", async (req, res) => {
-  const settings = await SiteSettings.findOneAndUpdate({ key: "main" }, req.body, {
+  const update = {};
+  if (typeof req.body.aboutText === "string") update.aboutText = req.body.aboutText;
+  if (typeof req.body.aboutVideoUrl === "string") update.aboutVideoUrl = req.body.aboutVideoUrl;
+  if (req.body.basicPriceINR !== undefined) {
+    const basic = Number(req.body.basicPriceINR);
+    if (!Number.isFinite(basic) || basic < 1) {
+      return res.status(400).json({ message: "Basic plan price must be at least ₹1." });
+    }
+    update.basicPriceINR = Math.round(basic);
+  }
+  if (req.body.premiumPriceINR !== undefined) {
+    const premium = Number(req.body.premiumPriceINR);
+    if (!Number.isFinite(premium) || premium < 1) {
+      return res.status(400).json({ message: "Premium plan price must be at least ₹1." });
+    }
+    update.premiumPriceINR = Math.round(premium);
+  }
+
+  const settings = await SiteSettings.findOneAndUpdate({ key: "main" }, update, {
     new: true,
     upsert: true,
     runValidators: true,

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FileText, BookOpen, PenTool, Download, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { FileText, BookOpen, PenTool, Download, Plus, Lock } from "lucide-react";
 import GlowCard from "@/components/ui/GlowCard";
 import AuthGateModal from "@/components/ui/AuthGateModal";
 import { useAuth } from "@/context/AuthContext";
@@ -54,6 +55,7 @@ export default function ResourcesSection({
   onOpenAddResource,
   onOpenAddType,
 }: ResourcesSectionProps) {
+  const router = useRouter();
   const { user } = useAuth();
   const [gateOpen, setGateOpen] = useState(false);
   const types = resourceTypes.length > 0 ? resourceTypes : DEFAULT_TYPES;
@@ -61,12 +63,16 @@ export default function ResourcesSection({
 
   const filtered = activeType === "all" ? resources : resources.filter((r) => r.resourceType === activeType);
 
-  function handleDownload(fileUrl: string) {
+  function handleDownload(resource: Resource & { locked?: boolean }) {
     if (!user) {
       setGateOpen(true);
-    } else {
-      window.open(fileUrl, "_blank", "noopener,noreferrer");
+      return;
     }
+    if (resource.locked || !resource.fileUrl) {
+      router.push("/#pricing");
+      return;
+    }
+    window.open(resource.fileUrl, "_blank", "noopener,noreferrer");
   }
 
   return (
@@ -177,12 +183,26 @@ export default function ResourcesSection({
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-[var(--ink-700)] to-transparent" />
-                    <div className="absolute top-3 left-3 max-w-[85%]">
+                    <div className="absolute top-3 left-3 max-w-[65%]">
                       <span className="badge badge-violet text-[10px] truncate max-w-full">
                         <TypeIcon icon={types.find(t => t.slug === resource.resourceType)?.icon || "file-text"} color="#FFFFFF" size={9} />
                         <span className="truncate">{types.find(t => t.slug === resource.resourceType)?.name || resource.resourceType}</span>
                       </span>
                     </div>
+                    {resource.tier && resource.tier !== "free" && (
+                      <div className="absolute top-3 right-3">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border backdrop-blur-md ${
+                            resource.tier === "premium"
+                              ? "bg-amber-500/20 border-amber-400/50 text-amber-300"
+                              : "bg-white/15 border-white/30 text-white"
+                          }`}
+                        >
+                          {(resource as any).locked && <Lock size={10} />}
+                          {resource.tier}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="p-5 flex-1 flex flex-col justify-between">
@@ -202,12 +222,20 @@ export default function ResourcesSection({
                         style={{ fontFamily: "JetBrains Mono", background: "rgba(255,255,255,0.06)", color: "var(--mist-dim)" }}>
                         {resource.category}
                       </span>
-                      {resource.fileUrl && (
+                      {(resource.fileUrl || (resource as any).locked) && (
                         <button
-                          onClick={() => handleDownload(resource.fileUrl)}
+                          onClick={() => handleDownload(resource as any)}
                           className="ml-auto flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-white transition-colors flex-shrink-0"
                         >
-                          <Download size={12} /> Download
+                          {user && (resource as any).locked ? (
+                            <>
+                              <Lock size={12} /> Unlock ({resource.tier})
+                            </>
+                          ) : (
+                            <>
+                              <Download size={12} /> Download
+                            </>
+                          )}
                         </button>
                       )}
                     </div>

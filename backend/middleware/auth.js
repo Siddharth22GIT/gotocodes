@@ -42,5 +42,21 @@ export const adminOnly = (req, res, next) => {
   return res.status(403).json({ message: "Admin access required." });
 };
 
-// Full access granted across all resources and modules
-export const hasTierAccess = () => true;
+const TIER_RANK = { free: 0, basic: 1, premium: 2 };
+
+/**
+ * Checks whether a user's active tier meets or exceeds the required tier.
+ * Admins always have full access. Expired paid tiers fall back to "free".
+ */
+export const hasTierAccess = (userTier, requiredTier, userRole = "student", tierExpiresAt = null) => {
+  if (userRole === "admin") return true;
+  const required = (requiredTier || "free").toLowerCase();
+  if (required === "free") return true;
+
+  let effectiveTier = (userTier || "free").toLowerCase();
+  if (tierExpiresAt && new Date(tierExpiresAt) < new Date()) {
+    effectiveTier = "free";
+  }
+
+  return (TIER_RANK[effectiveTier] ?? 0) >= (TIER_RANK[required] ?? 0);
+};

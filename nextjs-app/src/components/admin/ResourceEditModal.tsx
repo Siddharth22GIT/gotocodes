@@ -280,6 +280,27 @@ export default function ResourceEditModal({
           />
         </div>
 
+        {/* Access Plan */}
+        <div className="space-y-1.5">
+          <label className="text-xs font-semibold uppercase tracking-wider text-white">Access Plan</label>
+          <div className="grid grid-cols-3 gap-2">
+            {(["free", "basic", "premium"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTier(t)}
+                className={`py-2 px-3 rounded-lg text-xs font-bold uppercase border transition-all ${
+                  tier === t
+                    ? "bg-white text-black border-white"
+                    : "bg-white/[0.03] text-neutral-400 border-white/10 hover:border-white/25 hover:text-white"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
           <button
             type="button"
