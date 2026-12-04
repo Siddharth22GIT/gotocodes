@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Heart } from "lucide-react";
-import { Github, Instagram, Youtube, Twitter, Linkedin } from "@/components/ui/Icons";
+import { Instagram, Youtube } from "@/components/ui/Icons";
 
 export default function Footer() {
   const links = {
@@ -37,15 +37,15 @@ export default function Footer() {
             </p>
             <div className="flex items-center gap-3 mt-5">
               {[
-                { href: "#", icon: Instagram },
-                { href: "#", icon: Youtube },
-                { href: "#", icon: Twitter },
-                { href: "#", icon: Linkedin },
-                { href: "#", icon: Github },
-              ].map(({ href, icon: Icon }, i) => (
+                { href: "https://www.instagram.com/gotocodes", label: "Instagram", icon: Instagram },
+                { href: "https://www.youtube.com/@gotocodes", label: "YouTube", icon: Youtube },
+              ].map(({ href, label, icon: Icon }) => (
                 <a
-                  key={i}
+                  key={label}
                   href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
                   className="w-9 h-9 rounded-lg flex items-center justify-center border transition-all duration-200 hover:-translate-y-0.5"
                   style={{
                     borderColor: "rgba(255,255,255,0.1)",
