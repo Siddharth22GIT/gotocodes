@@ -762,7 +762,7 @@ export default function AdminPage() {
                   Transaction History
                 </h3>
                 <p className="text-xs text-[var(--mist-dim)]">
-                  All Razorpay orders and verified payments across user accounts.
+                  Verified paid transactions across user accounts.
                 </p>
               </div>
 
@@ -789,7 +789,7 @@ export default function AdminPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
-                      {transactions.map((tx) => (
+                      {transactions.filter((tx) => tx.status === "paid").map((tx) => (
                         <tr key={tx._id} className="hover:bg-white/[0.02] transition-colors">
                           <td className="p-4">
                             <p className="font-bold text-white">{tx.user?.name || "Unknown"}</p>

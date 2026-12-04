@@ -9,6 +9,7 @@ import HeroSection from "@/components/sections/HeroSection";
 import ModulesSection from "@/components/sections/ModulesSection";
 import ResourcesSection from "@/components/sections/ResourcesSection";
 import ShortVideosSection from "@/components/sections/ShortVideosSection";
+import GotoResumeSection from "@/components/sections/GotoResumeSection";
 import PricingSection from "@/components/sections/PricingSection";
 import AboutSection from "@/components/sections/AboutSection";
 
@@ -221,6 +222,8 @@ export default function Home() {
           videos={shortVideos}
           onOpenAddVideo={isAdmin ? () => setIsAddVideoOpen(true) : undefined}
         />
+
+        <GotoResumeSection />
 
         <PricingSection settings={settings} onPaymentSuccess={fetchContent} />
 

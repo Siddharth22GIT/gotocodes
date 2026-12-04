@@ -69,12 +69,14 @@ router.get("/transactions", async (req, res) => {
       }
     }
 
+    const paidTransactions = transactions.filter((tx) => tx.status === "paid");
+
     res.json({
-      transactions,
+      transactions: paidTransactions,
       stats: {
         totalRevenueINR,
         thisMonthRevenueINR,
-        totalTransactions: transactions.length,
+        totalTransactions: paidTransactions.length,
         paidCount,
         failedCount,
         createdCount,
