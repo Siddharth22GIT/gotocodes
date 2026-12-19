@@ -190,6 +190,15 @@ export default function Home() {
     setResourceTypes((prev) => [...prev, newType]);
   };
 
+  const handleDeleteResourceType = async (type: any) => {
+    if (type?._id) {
+      try {
+        await api.delete(`/admin/resource-types/${type._id}`);
+      } catch (err) {}
+    }
+    setResourceTypes((prev) => prev.filter((t) => (type?._id ? t._id !== type._id : t.slug !== type.slug)));
+  };
+
   const handleAddVideo = (newVideo: any) => {
     setShortVideos((prev) => [newVideo, ...prev]);
   };
@@ -216,6 +225,7 @@ export default function Home() {
           resourceTypes={resourceTypes}
           onOpenAddResource={isAdmin ? () => setIsAddResourceOpen(true) : undefined}
           onOpenAddType={isAdmin ? () => setIsAddTypeOpen(true) : undefined}
+          onDeleteType={isAdmin ? handleDeleteResourceType : undefined}
         />
 
         <ShortVideosSection

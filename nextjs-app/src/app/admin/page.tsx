@@ -27,6 +27,7 @@ import {
   FileText,
   PenTool,
   Upload,
+  X,
 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -177,6 +178,16 @@ export default function AdminPage() {
       await api.delete(`/admin/resources/${id}`);
     } catch (err) {}
     setResources((prev) => prev.filter((r) => r._id !== id));
+  };
+
+  const handleDeleteResourceType = async (rt: any) => {
+    if (!confirm(`Delete the "${rt.name}" resource type?`)) return;
+    if (rt?._id) {
+      try {
+        await api.delete(`/admin/resource-types/${rt._id}`);
+      } catch (err) {}
+    }
+    setResourceTypes((prev) => prev.filter((t) => (rt?._id ? t._id !== rt._id : t.slug !== rt.slug)));
   };
 
   const handleDeleteVideo = async (id: string) => {
@@ -466,9 +477,18 @@ export default function AdminPage() {
               {resourceTypes.map((rt) => (
                 <span
                   key={rt.slug}
-                  className="badge badge-violet px-3 py-1 text-xs"
+                  className="badge badge-violet px-3 py-1 text-xs inline-flex items-center gap-1.5"
                 >
                   {rt.name}
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteResourceType(rt)}
+                    className="p-0.5 rounded hover:bg-red-500/20 text-neutral-400 hover:text-red-400 transition-colors"
+                    title={`Delete "${rt.name}" type`}
+                    aria-label={`Delete ${rt.name} type`}
+                  >
+                    <X size={12} />
+                  </button>
                 </span>
               ))}
             </div>
