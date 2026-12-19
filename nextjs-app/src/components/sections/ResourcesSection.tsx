@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { FileText, BookOpen, PenTool, Plus, Lock, X, ArrowRight, Eye } from "lucide-react";
 import GlowCard from "@/components/ui/GlowCard";
-import Modal from "@/components/ui/Modal";
 import AuthGateModal from "@/components/ui/AuthGateModal";
 import { useAuth } from "@/context/AuthContext";
 
@@ -91,7 +90,6 @@ export default function ResourcesSection({
   const { user } = useAuth();
   const [gateOpen, setGateOpen] = useState(false);
   const [activeType, setActiveType] = useState("all");
-  const [readingResource, setReadingResource] = useState<Resource | null>(null);
 
   const types = resourceTypes;
   const filtered = activeType === "all" ? resources : resources.filter((r) => r.resourceType === activeType);
@@ -107,7 +105,7 @@ export default function ResourcesSection({
       }
       return;
     }
-    setReadingResource(resource);
+    window.open(`/resources/${resource._id}`, "_blank", "noopener,noreferrer");
   }
 
   function handleDeleteTypeClick(e: React.MouseEvent, type: ResourceType) {
@@ -119,8 +117,6 @@ export default function ResourcesSection({
     }
     onDeleteType(type);
   }
-
-  const embedUrl = readingResource ? toReadOnlyEmbedUrl(readingResource.fileUrl) : "";
 
   return (
     <section id="resources" className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 relative overflow-hidden">
@@ -357,35 +353,6 @@ export default function ResourcesSection({
           </motion.div>
         </AnimatePresence>
       </div>
-
-      {/* Read-Only In-App Resource Viewer Modal */}
-      <Modal
-        open={Boolean(readingResource)}
-        onClose={() => setReadingResource(null)}
-        title={readingResource?.title || "Resource Reader"}
-        size="xl"
-      >
-        {readingResource && (
-          <div className="space-y-3" onContextMenu={(e) => e.preventDefault()}>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-400">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-neutral-300 font-mono">
-                <Eye size={12} /> Read-Only Mode
-              </span>
-              <span className="font-mono text-neutral-500">{readingResource.category}</span>
-            </div>
-
-            <div className="w-full h-[70vh] rounded-xl overflow-hidden border border-white/10 bg-black relative">
-              <iframe
-                src={embedUrl}
-                title={readingResource.title}
-                className="w-full h-full border-0"
-                sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-          </div>
-        )}
-      </Modal>
 
       <AuthGateModal open={gateOpen} onClose={() => setGateOpen(false)} />
     </section>
