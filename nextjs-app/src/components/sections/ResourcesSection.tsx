@@ -94,18 +94,16 @@ export default function ResourcesSection({
   const types = resourceTypes;
   const filtered = activeType === "all" ? resources : resources.filter((r) => r.resourceType === activeType);
 
-  function handleOpenResource(resource: Resource & { locked?: boolean }) {
+  function handleResourceClick(e: React.MouseEvent, resource: Resource & { locked?: boolean }) {
     if (!user) {
+      e.preventDefault();
       setGateOpen(true);
       return;
     }
-    if (resource.locked || !resource.fileUrl || resource.fileUrl === "#") {
-      if (resource.locked) {
-        router.push("/#pricing");
-      }
-      return;
+    if (resource.locked) {
+      e.preventDefault();
+      router.push("/#pricing");
     }
-    window.open(`/resources/${resource._id}`, "_blank", "noopener,noreferrer");
   }
 
   function handleDeleteTypeClick(e: React.MouseEvent, type: ResourceType) {
@@ -226,6 +224,12 @@ export default function ResourcesSection({
           >
             {filtered.map((resource, i) => {
               const isLocked = Boolean(user && (resource as any).locked);
+              const canOpenInTab = Boolean(user && !isLocked);
+              const targetHref = !user
+                ? "#"
+                : isLocked
+                ? "/#pricing"
+                : `/resources/${resource._id}`;
               return (
                 <motion.div
                   key={resource._id}
@@ -234,17 +238,12 @@ export default function ResourcesSection({
                   transition={{ delay: i * 0.06 }}
                   className="w-full min-w-0 flex flex-col"
                 >
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => handleOpenResource(resource as any)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        handleOpenResource(resource as any);
-                      }
-                    }}
-                    className="w-full h-full text-left cursor-pointer focus:outline-none group"
+                  <a
+                    href={targetHref}
+                    target={canOpenInTab ? "_blank" : "_self"}
+                    rel={canOpenInTab ? "noopener noreferrer" : undefined}
+                    onClick={(e) => handleResourceClick(e, resource as any)}
+                    className="block w-full h-full text-left cursor-pointer focus:outline-none group"
                   >
                     <GlowCard noPadding className="w-full h-full min-w-0 flex flex-col overflow-hidden rounded-xl border border-white/10 group-hover:border-white/30 transition-all">
                       {/* Banner */}
@@ -337,7 +336,7 @@ export default function ResourcesSection({
                         </div>
                       </div>
                     </GlowCard>
-                  </div>
+                  </a>
                 </motion.div>
               );
             })}
