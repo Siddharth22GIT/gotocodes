@@ -144,27 +144,13 @@ export default function ResourceReaderPage() {
             </Link>
           </div>
         ) : (
-          <div className="relative w-full h-full">
-            <iframe
-              src={embedUrl}
-              title={resource.title}
-              width="100%"
-              height="100%"
-              className="block w-full h-full border-0"
-              style={{ width: "100%", height: "100%" }}
-              sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
-              referrerPolicy="no-referrer"
-            />
-            {/* Opaque shield hiding & blocking Google Drive's top-right pop-out button */}
-            <div
-              className="absolute top-1 right-2 w-16 h-14 z-20 rounded-md bg-[#191919] cursor-default select-none"
-              aria-hidden="true"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
-            />
-          </div>
+          <iframe
+            src={embedUrl}
+            title={resource.title}
+            className="absolute inset-0 w-full h-full border-0"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+            referrerPolicy="no-referrer"
+          />
         )}
       </main>
     </div>
