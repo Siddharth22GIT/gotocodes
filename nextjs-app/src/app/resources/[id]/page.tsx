@@ -67,14 +67,14 @@ export default function ResourceReaderPage() {
 
   return (
     <div
-      className="min-h-screen w-screen bg-[#050505] text-white flex flex-col overflow-hidden"
+      className="fixed inset-0 w-full h-dvh bg-[#050505] text-white flex flex-col overflow-hidden"
       onContextMenu={(e) => e.preventDefault()}
     >
       <AuthGateModal open={isGated} onClose={() => router.push("/")} />
 
       {/* Slim Full-Width Reader Top Bar */}
-      <header className="h-12 px-4 sm:px-6 border-b border-white/10 bg-[#0A0A0A] flex items-center justify-between gap-4 flex-shrink-0 z-30">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="h-12 px-3 sm:px-6 border-b border-white/10 bg-[#0A0A0A] flex items-center justify-between gap-3 flex-shrink-0 z-30">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <Link
             href="/#resources"
             className="text-xs text-neutral-400 hover:text-white flex items-center gap-1.5 transition-colors flex-shrink-0"
@@ -84,34 +84,34 @@ export default function ResourceReaderPage() {
           </Link>
           <span className="text-white/20">/</span>
           <h1
-            className="text-sm font-bold text-white truncate"
+            className="text-xs sm:text-sm font-bold text-white truncate"
             style={{ fontFamily: "Space Grotesk" }}
           >
             {resource?.title || "Loading resource..."}
           </h1>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0">
           {resource?.category && (
             <span className="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-white/5 border border-white/10 text-neutral-300">
               {resource.category}
             </span>
           )}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/15 text-[11px] font-mono text-neutral-200">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/15 text-[10px] sm:text-[11px] font-mono text-neutral-200">
             <Eye size={12} /> Read-Only
           </span>
         </div>
       </header>
 
       {/* Full-Screen Reader Body */}
-      <main className="flex-1 w-full relative bg-black">
+      <main className="flex-1 min-h-0 w-full relative bg-black">
         {loading || authLoading ? (
-          <div className="h-[calc(100vh-3rem)] flex flex-col items-center justify-center gap-3">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-3">
             <div className="w-8 h-8 border-2 border-white/20 border-t-white rounded-full animate-spin" />
             <p className="text-xs text-neutral-400 font-mono">Opening reader...</p>
           </div>
         ) : !resource ? (
-          <div className="h-[calc(100vh-3rem)] flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
             <FileText size={36} className="text-neutral-500 mb-3 opacity-50" />
             <h2 className="text-xl font-bold mb-2" style={{ fontFamily: "Space Grotesk" }}>
               Resource Not Found
@@ -126,7 +126,7 @@ export default function ResourceReaderPage() {
             </Link>
           </div>
         ) : resource.locked || !embedUrl || embedUrl === "#" ? (
-          <div className="h-[calc(100vh-3rem)] flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
             <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300 mb-4">
               <Lock size={22} />
             </div>
@@ -144,18 +144,21 @@ export default function ResourceReaderPage() {
             </Link>
           </div>
         ) : (
-          <div className="relative w-full h-[calc(100vh-3rem)]">
+          <div className="relative w-full h-full">
             <iframe
               src={embedUrl}
               title={resource.title}
-              className="w-full h-full border-0"
+              width="100%"
+              height="100%"
+              className="block w-full h-full border-0"
+              style={{ width: "100%", height: "100%" }}
               sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
               referrerPolicy="no-referrer"
             />
-            {/* Shield overlay covering Google Drive's top-right pop-out button */}
+            {/* Opaque shield hiding & blocking Google Drive's top-right pop-out button */}
             <div
-              className="absolute top-0 right-0 w-20 h-16 z-20 bg-transparent cursor-default"
-              title="Read-only mode"
+              className="absolute top-1 right-2 w-16 h-14 z-20 rounded-md bg-[#191919] cursor-default select-none"
+              aria-hidden="true"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
