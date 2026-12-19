@@ -33,6 +33,7 @@ interface ResourceType {
 interface ResourcesSectionProps {
   resources: Resource[];
   resourceTypes: ResourceType[];
+  loading?: boolean;
   onOpenAddResource?: () => void;
   onOpenAddType?: () => void;
   onDeleteType?: (type: ResourceType) => void;
@@ -82,6 +83,7 @@ function toReadOnlyEmbedUrl(rawUrl: string): string {
 export default function ResourcesSection({
   resources,
   resourceTypes,
+  loading = false,
   onOpenAddResource,
   onOpenAddType,
   onDeleteType,
@@ -341,7 +343,25 @@ export default function ResourcesSection({
               );
             })}
 
-            {filtered.length === 0 && (
+            {loading && resources.length === 0 && (
+              <>
+                {[0, 1, 2].map((idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-white/10 bg-white/[0.02] overflow-hidden animate-pulse"
+                  >
+                    <div className="h-40 bg-white/[0.05]" />
+                    <div className="p-5 space-y-3">
+                      <div className="h-5 w-3/4 rounded bg-white/[0.08]" />
+                      <div className="h-3.5 w-full rounded bg-white/[0.05]" />
+                      <div className="h-3.5 w-2/3 rounded bg-white/[0.05]" />
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+
+            {!loading && filtered.length === 0 && (
               <div className="col-span-full text-center py-16" style={{ color: "var(--mist-dim)" }}>
                 <FileText size={36} className="mx-auto mb-4 opacity-30" />
                 <p style={{ fontFamily: "JetBrains Mono" }}>

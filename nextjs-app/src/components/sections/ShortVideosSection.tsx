@@ -18,14 +18,15 @@ interface ShortVideo {
 
 interface ShortVideosSectionProps {
   videos: ShortVideo[];
+  loading?: boolean;
   onOpenAddVideo?: () => void;
 }
 
-export default function ShortVideosSection({ videos, onOpenAddVideo }: ShortVideosSectionProps) {
+export default function ShortVideosSection({ videos, loading = false, onOpenAddVideo }: ShortVideosSectionProps) {
   const { user } = useAuth();
   const [gateOpen, setGateOpen] = useState(false);
 
-  if (videos.length === 0 && !onOpenAddVideo) return null;
+  if (!loading && videos.length === 0 && !onOpenAddVideo) return null;
 
   function handleVideoClick(e: React.MouseEvent, video: ShortVideo & { locked?: boolean }) {
     if (!user) {
@@ -82,6 +83,18 @@ export default function ShortVideosSection({ videos, onOpenAddVideo }: ShortVide
 
         {/* Grid — 3 cols on tablet, 5 on large; cards capped at 280px tall */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+          {loading && videos.length === 0 && (
+            <>
+              {[0, 1, 2, 3, 4].map((idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-white/10 bg-white/[0.03] animate-pulse"
+                  style={{ height: "360px" }}
+                />
+              ))}
+            </>
+          )}
+
           {videos.map((video, i) => (
             <motion.div
               key={video._id}

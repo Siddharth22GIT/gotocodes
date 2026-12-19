@@ -21,124 +21,17 @@ import AnnouncementModal from "@/components/admin/AnnouncementModal";
 import AdminQuickBar from "@/components/admin/AdminQuickBar";
 import api from "@/lib/api";
 
-const INITIAL_RESOURCE_TYPES = [
-  { slug: "pdf", name: "PDF Documents", icon: "file-text", color: "#FFFFFF" },
-  { slug: "ebook", name: "Ebooks & Guides", icon: "book-open", color: "#CCCCCC" },
-  { slug: "handwritten-notes", name: "Handwritten Notes", icon: "pen-tool", color: "#AAAAAA" },
-];
-
-const INITIAL_MODULES: any[] = [];
-
-const INITIAL_RESOURCES = [
-  {
-    _id: "res-1",
-    title: "Ultimate DSA Patterns & Formulas Sheet",
-    description: "Top 75 LeetCode patterns with visual algorithmic shortcuts and time-complexity breakdowns.",
-    category: "DSA",
-    resourceType: "pdf",
-    bannerUrl: "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&auto=format&fit=crop&q=80",
-    fileUrl: "#",
-    tier: "free" as const,
-    price: 0,
-    isSellable: false,
-  },
-  {
-    _id: "res-2",
-    title: "Modern JavaScript Under The Hood (Ebook)",
-    description: "Event Loop, Closures, Prototypes, Garbage Collection & Async V8 internals explained with clear visuals.",
-    category: "JavaScript",
-    resourceType: "ebook",
-    bannerUrl: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop&q=80",
-    fileUrl: "#",
-    tier: "free" as const,
-    price: 0,
-    isSellable: false,
-  },
-  {
-    _id: "res-3",
-    title: "Operating Systems & Concurrency Handwritten Notes",
-    description: "Handwritten diagrams on Processes, Threads, Mutex locks, Semaphores, Paging, and Virtual Memory.",
-    category: "Core CSE",
-    resourceType: "handwritten-notes",
-    bannerUrl: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&auto=format&fit=crop&q=80",
-    fileUrl: "#",
-    tier: "free" as const,
-    price: 0,
-    isSellable: false,
-  },
-  {
-    _id: "res-4",
-    title: "System Design Primer & Cheat Sheet",
-    description: "CAP theorem, Sharding, Consistent Hashing, Message Queues, Rate Limiters and Real-world Architectures.",
-    category: "System Design",
-    resourceType: "pdf",
-    bannerUrl: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&auto=format&fit=crop&q=80",
-    fileUrl: "#",
-    tier: "premium" as const,
-    price: 349,
-    isSellable: true,
-  },
-  {
-    _id: "res-5",
-    title: "The Pragmatic Fullstack Engineer (Ebook)",
-    description: "End-to-end guide on building, deploying, monitoring and scaling production web apps in 2026.",
-    category: "Fullstack",
-    resourceType: "ebook",
-    bannerUrl: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&auto=format&fit=crop&q=80",
-    fileUrl: "#",
-    tier: "premium" as const,
-    price: 499,
-    isSellable: true,
-  },
-  {
-    _id: "res-6",
-    title: "Computer Networks & Sockets Handwritten Notes",
-    description: "OSI vs TCP/IP, Handshakes, DNS Resolution, WebSockets, HTTP/2 & HTTP/3 packet breakdowns in color.",
-    category: "Core CSE",
-    resourceType: "handwritten-notes",
-    bannerUrl: "https://images.unsplash.com/photo-1517842645767-c639042777db?w=800&auto=format&fit=crop&q=80",
-    fileUrl: "#",
-    tier: "free" as const,
-    price: 0,
-    isSellable: false,
-  },
-];
-
-const INITIAL_VIDEOS = [
-  {
-    _id: "vid-1",
-    title: "How Two Pointers Works in 45 Seconds",
-    description: "Visual intuition for Two Pointers pattern.",
-    bannerUrl: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600&auto=format&fit=crop&q=80",
-    instagramLink: "https://www.instagram.com",
-    tier: "free",
-  },
-  {
-    _id: "vid-2",
-    title: "Stop Using console.log Like This!",
-    description: "Pro console debugging tricks in DevTools.",
-    bannerUrl: "https://images.unsplash.com/photo-1629654297299-c8506221ca97?w=600&auto=format&fit=crop&q=80",
-    instagramLink: "https://www.instagram.com",
-    tier: "free",
-  },
-  {
-    _id: "vid-3",
-    title: "Binary Search Template You Will Never Forget",
-    description: "The universal template that solves 99% of BS questions.",
-    bannerUrl: "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=600&auto=format&fit=crop&q=80",
-    instagramLink: "https://www.instagram.com",
-    tier: "free",
-  },
-];
-
 export default function Home() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
 
-  const [modules, setModules] = useState<any[]>(INITIAL_MODULES);
-  const [resourceTypes, setResourceTypes] = useState<any[]>(INITIAL_RESOURCE_TYPES);
-  const [resources, setResources] = useState<any[]>(INITIAL_RESOURCES);
-  const [shortVideos, setShortVideos] = useState<any[]>(INITIAL_VIDEOS);
+  const [modules, setModules] = useState<any[]>([]);
+  const [resourceTypes, setResourceTypes] = useState<any[]>([]);
+  const [resources, setResources] = useState<any[]>([]);
+  const [shortVideos, setShortVideos] = useState<any[]>([]);
+  const [loadingModules, setLoadingModules] = useState(true);
+  const [loadingResources, setLoadingResources] = useState(true);
+  const [loadingVideos, setLoadingVideos] = useState(true);
   const [settings, setSettings] = useState({
     basicPriceINR: 149,
     premiumPriceINR: 349,
@@ -153,25 +46,43 @@ export default function Home() {
   const [isAnnouncementOpen, setIsAnnouncementOpen] = useState(false);
 
   const fetchContent = () => {
-    api.get("/modules").then((res) => {
-      if (Array.isArray(res.data)) setModules(res.data);
-    }).catch(() => {});
+    api
+      .get("/modules")
+      .then((res) => {
+        if (Array.isArray(res.data)) setModules(res.data);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingModules(false));
 
-    api.get("/resource-types").then((res) => {
-      if (res.data?.length > 0) setResourceTypes(res.data);
-    }).catch(() => {});
+    api
+      .get("/resource-types")
+      .then((res) => {
+        if (Array.isArray(res.data)) setResourceTypes(res.data);
+      })
+      .catch(() => {});
 
-    api.get("/resources").then((res) => {
-      if (res.data?.length > 0) setResources(res.data);
-    }).catch(() => {});
+    api
+      .get("/resources")
+      .then((res) => {
+        if (Array.isArray(res.data)) setResources(res.data);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingResources(false));
 
-    api.get("/shortvideos").then((res) => {
-      if (res.data?.length > 0) setShortVideos(res.data);
-    }).catch(() => {});
+    api
+      .get("/shortvideos")
+      .then((res) => {
+        if (Array.isArray(res.data)) setShortVideos(res.data);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingVideos(false));
 
-    api.get("/settings").then((res) => {
-      if (res.data) setSettings(res.data);
-    }).catch(() => {});
+    api
+      .get("/settings")
+      .then((res) => {
+        if (res.data) setSettings(res.data);
+      })
+      .catch(() => {});
   };
 
   useEffect(() => {
@@ -217,12 +128,14 @@ export default function Home() {
 
         <ModulesSection
           modules={modules}
+          loading={loadingModules}
           onOpenAdd={isAdmin ? () => setIsAddModuleOpen(true) : undefined}
         />
 
         <ResourcesSection
           resources={resources}
           resourceTypes={resourceTypes}
+          loading={loadingResources}
           onOpenAddResource={isAdmin ? () => setIsAddResourceOpen(true) : undefined}
           onOpenAddType={isAdmin ? () => setIsAddTypeOpen(true) : undefined}
           onDeleteType={isAdmin ? handleDeleteResourceType : undefined}
@@ -230,6 +143,7 @@ export default function Home() {
 
         <ShortVideosSection
           videos={shortVideos}
+          loading={loadingVideos}
           onOpenAddVideo={isAdmin ? () => setIsAddVideoOpen(true) : undefined}
         />
 

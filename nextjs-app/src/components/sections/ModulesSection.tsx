@@ -37,10 +37,11 @@ function getGradient(lang: string) {
 
 interface ModulesSectionProps {
   modules: Module[];
+  loading?: boolean;
   onOpenAdd?: () => void;
 }
 
-export default function ModulesSection({ modules, onOpenAdd }: ModulesSectionProps) {
+export default function ModulesSection({ modules, loading = false, onOpenAdd }: ModulesSectionProps) {
   const { user } = useAuth();
   const [gateOpen, setGateOpen] = useState(false);
 
@@ -164,7 +165,25 @@ export default function ModulesSection({ modules, onOpenAdd }: ModulesSectionPro
             </motion.div>
           ))}
 
-          {modules.length === 0 && (
+          {loading && modules.length === 0 && (
+            <>
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-white/10 bg-white/[0.02] overflow-hidden animate-pulse"
+                >
+                  <div className="h-44 bg-white/[0.05]" />
+                  <div className="p-5 space-y-3">
+                    <div className="h-5 w-2/3 rounded bg-white/[0.08]" />
+                    <div className="h-3.5 w-full rounded bg-white/[0.05]" />
+                    <div className="h-3.5 w-4/5 rounded bg-white/[0.05]" />
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+
+          {!loading && modules.length === 0 && (
             <div className="col-span-full text-center py-20" style={{ color: "var(--mist-dim)" }}>
               <BookOpen size={40} className="mx-auto mb-4 opacity-30" />
               <p style={{ fontFamily: "JetBrains Mono" }}>Modules coming soon...</p>
